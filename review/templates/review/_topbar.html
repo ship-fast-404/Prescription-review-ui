@@ -1,0 +1,13 @@
+<div class="top">
+  <div class="logo">Rx</div>
+  {% if doc %}<span class="id">{{ doc.doc_id }}</span><span class="chip progress">IN PROGRESS</span><span class="mut small">assigned to you</span>
+  {% else %}<b>Verbatim Review</b>{% endif %}
+  <span class="grow"></span>
+  <a class="js-save-first navlink {% if page == 'dashboard' %}on{% endif %}" href="{% url 'dashboard' %}">Dashboard</a>
+  <a class="js-save-first navlink {% if page == 'workspace' %}on{% endif %}" href="{% url 'workspace' %}">Review</a>
+  <span class="mut small">Submitted <b>{{ counts.submitted }}</b> · Skipped <b>{{ counts.skipped }}</b> · Unassigned left <b>{{ counts.unassigned }}</b></span>
+  <span class="mut">|</span>
+  <span>Signed in as <b>{{ request.user.get_username }}</b></span>
+  <a class="js-save-first small" href="{% url 'password_change' %}">Change password</a>
+  <form method="post" action="{% url 'logout' %}" class="js-save-first">{% csrf_token %}<button class="btn small" type="submit">Log out</button></form>
+</div>

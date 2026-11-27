@@ -1,0 +1,17 @@
+{% extends "review/base.html" %}
+{% block title %}First start · Rx Verbatim Review{% endblock %}
+{% block body %}
+<div class="center">
+  <div class="box">
+    <div class="brand"><div class="logo">Rx</div><div><b>Rx Verbatim Review</b><span>First start</span></div></div>
+    <h1>Set up this installation</h1>
+    <p class="mut">No account exists yet. Name this site and create its administrator. The administrator loads the data, creates the reviewer accounts and watches progress.</p>
+    <form method="post" autocomplete="off">
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+      {% for field in form %}{% include "review/_field.html" %}{% endfor %}
+      <button class="btn primary" type="submit">Set up</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

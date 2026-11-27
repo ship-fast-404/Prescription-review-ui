@@ -1,0 +1,92 @@
+{% extends "review/base.html" %}
+{% load static %}
+{% block title %}{{ doc.doc_id }} · Rx Verbatim Review{% endblock %}
+{% block body %}
+<div class="work">
+  {% include "review/_topbar.html" %}
+
+  <div class="strip">
+    {% include "review/_messages.html" %}
+    <div class="banner" id="banner" hidden><span id="banner-text"></span><a class="btn small" href="{% url 'workspace' %}">Reload</a></div>
+    {% if skipped %}
+    <div class="skipbar">
+      <span class="mut">Skipped by you ({{ skipped|length }}{% if max_skipped %} of {{ max_skipped }}{% endif %}), still yours:</span>
+      {% for s in skipped %}
+        <form method="post" action="{% url 'resume' s.pk %}" class="js-save-first">{% csrf_token %}<button class="btn small" type="submit" title="Go back to {{ s.doc_id }}">{{ s.doc_id }}</button></form>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+
+  <form id="work" method="post" action="{% url 'submit' %}" class="panes" data-save-url="{% url 'save' %}" data-state-url="{% url 'state' doc.pk %}" data-doc-id="{{ doc.doc_id }}">
+    {% csrf_token %}
+    <input type="hidden" name="doc" value="{{ doc.pk }}">
+    <input type="hidden" name="revision" value="{{ draft.revision }}">
+
+    <section class="pane">
+      <header>
+        <b>Original prescription</b><span class="grow"></span>
+        <div class="tools">
+          <button type="button" class="btn" id="zoom-out" title="Zoom out">−</button>
+          <button type="button" class="btn" id="zoom-label" title="Show at 100%">100%</button>
+          <button type="button" class="btn" id="zoom-in" title="Zoom in">+</button>
+          <button type="button" class="btn" id="rotate" title="Rotate">⟲</button>
+          <button type="button" class="btn" id="fit" title="Fit to the window">Fit</button>
+        </div>
+      </header>
+      <div id="viewer">
+        {% if image_missing %}
+          <div class="missing">The image file is no longer where it was loaded from:<br><code>{{ doc.image_path }}</code><br>Tell the administrator.</div>
+        {% else %}
+          <img id="page" src="{% url 'image' doc.pk %}" alt="Page image of {{ doc.doc_id }}" draggable="false">
+        {% endif %}
+      </div>
+      <div class="meta" title="{{ doc.image_path }}">Image <span class="mono">{{ doc.doc_id }}/{{ doc.image_name }}</span> · never modified · scroll to zoom, drag to move</div>
+    </section>
+
+    <section class="pane texts">
+      <header><b>🔒 Model's verbatim</b><span class="mut small">read-only · never edited</span></header>
+      <pre id="model" tabindex="0">{{ doc.model_text }}</pre>
+      <header>
+        <b>Annotated verbatim</b><span class="mut small">yours to edit · starts as a copy</span><span class="grow"></span>
+        <span class="chip saved" id="save-status" aria-live="polite">Saved {{ saved_at }}</span>
+      </header>
+      <div class="symbols" id="symbols" aria-label="Insert a symbol or a marker">
+        <span class="mut small">Insert</span>
+        <button type="button" class="btn" data-insert="↑" title="Upward arrow">↑</button>
+        <button type="button" class="btn" data-insert="↓" title="Downward arrow">↓</button>
+        <button type="button" class="btn" data-insert="->" title="Arrow to the right">-&gt;</button>
+        <button type="button" class="btn" data-insert="Δ" title="Triangle (diagnosis)">Δ</button>
+        <button type="button" class="btn" data-insert="c̄" title="c with a bar: with">c̄</button>
+        <button type="button" class="btn" data-insert="✓" title="Tick">✓</button>
+        <span class="sep"></span>
+        <button type="button" class="btn" data-insert="[ILLEGIBLE]" title="A word that cannot be read">[ILLEGIBLE]</button>
+        <button type="button" class="btn" data-wrap='[UNCERTAIN: "|" / ""]' title="Two possible readings, the more likely one first">[UNCERTAIN]</button>
+        <button type="button" class="btn" data-wrap="[CROSSED OUT: |]" title="Crossed-out text that can still be read">[CROSSED OUT]</button>
+        <button type="button" class="btn" data-insert="[SIGNATURE]" title="A signature or initials">[SIGNATURE]</button>
+      </div>
+      <textarea id="text" name="text" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Annotated verbatim">{{ draft.text }}</textarea>
+      <div class="under">
+        <span class="small" id="changed"></span><span class="grow" style="flex:1"></span>
+        <button type="button" class="btn small" id="reset">Reset to model's verbatim</button>
+      </div>
+    </section>
+  </form>
+
+  <div class="foot">
+    <span class="mut small">Skip and Submit stop here. The “and next” buttons also give you your next document. Ctrl+S saves, Ctrl+Enter submits and opens the next.</span>
+    <span class="grow"></span>
+    <button class="btn" type="submit" form="work" formaction="{% url 'skip' %}" name="then" value="stop" data-kind="skip" id="skip"
+            {% if not can_skip %}disabled title="You already have {{ max_skipped }} skipped document{{ max_skipped|pluralize }}, which is the limit"{% else %}title="Put this document aside. No new document is given to you."{% endif %}>Skip</button>
+    <button class="btn" type="submit" form="work" formaction="{% url 'skip' %}" name="then" value="next" data-kind="skip" id="skip-next"
+            {% if not can_skip_next %}disabled title="Nothing else to move to, or the skip limit is reached"{% else %}title="Put this document aside and open your next one"{% endif %}>Skip and next ›</button>
+    <span class="sep"></span>
+    <button class="btn success-line" type="submit" form="work" name="then" value="stop" data-kind="submit" id="submit-stop"
+            title="Submit this document. No new document is given to you.">Submit ✓</button>
+    <button class="btn success" type="submit" form="work" name="then" value="next" data-kind="submit" id="submit"
+            title="Submit this document and open your next one">Submit ✓ and next ›</button>
+  </div>
+</div>
+{{ doc.model_text|json_script:"model-text" }}
+<script src="{% static 'review/workspace.js' %}"></script>
+{% endblock %}

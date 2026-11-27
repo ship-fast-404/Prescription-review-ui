@@ -1,0 +1,47 @@
+{% extends "review/manage_base.html" %}
+{% block title %}Reviewers · Rx Verbatim Review{% endblock %}
+{% block content %}
+<h1>Reviewers</h1>
+<p class="mut">Create an account for each reviewer. Reviewers can be added at any time; nothing has to be divided up beforehand.</p>
+
+<h2>New reviewer</h2>
+<form method="post" class="panel" style="max-width: 460px" autocomplete="off">
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  {% for field in form %}{% include "review/_field.html" %}{% endfor %}
+  <button class="btn primary" name="action" value="create" type="submit">Create account</button>
+</form>
+
+<h2>Accounts</h2>
+<table>
+  <thead><tr><th>user name</th><th>account</th><th>submitted</th><th>in progress</th><th>last login</th><th>new password</th><th></th></tr></thead>
+  <tbody>
+  {% for p in people %}
+    <tr>
+      <td><b>{{ p.username }}</b></td>
+      <td>{% if p.is_active %}<span class="chip on">on</span>{% else %}<span class="chip off">off</span>{% endif %}</td>
+      <td>{{ p.n_submitted }}</td>
+      <td>{{ p.n_open }}</td>
+      <td class="nowrap">{% if p.last_login %}{{ p.last_login|date:"j M Y, H:i" }}{% else %}never{% endif %}</td>
+      <td>
+        <form method="post" action="{% url 'reviewer_password' p.pk %}" class="inline" autocomplete="off">
+          {% csrf_token %}
+          <input type="password" name="password" placeholder="new password" aria-label="New password for {{ p.username }}" autocomplete="new-password" required>
+          <button class="btn small" type="submit">Set</button>
+        </form>
+      </td>
+      <td class="right">
+        <form method="post" action="{% url 'reviewer_active' p.pk %}">
+          {% csrf_token %}
+          {% if p.is_active %}<input type="hidden" name="active" value="0"><button class="btn small danger" type="submit">Switch off</button>
+          {% else %}<input type="hidden" name="active" value="1"><button class="btn small" type="submit">Switch on</button>{% endif %}
+        </form>
+      </td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="7" class="mut">No reviewer accounts yet.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+<p class="mut small" style="margin-top:10px">Switching an account off stops that person from logging in. Their documents, drafts and output folder stay exactly as they are.</p>
+{% endblock %}

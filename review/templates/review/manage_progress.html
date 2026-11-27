@@ -1,0 +1,77 @@
+{% extends "review/manage_base.html" %}
+{% block title %}Progress · Rx Verbatim Review{% endblock %}
+{% block content %}
+<h1>Progress</h1>
+<p class="mut">Who has done how much. Documents are handed out automatically, one at a time. The one thing to do here is <b>Reset</b>, for a document a reviewer skipped and should not get back.</p>
+
+<div class="cards">
+  <div class="card"><div class="n">{{ totals.loaded }}</div><div class="t">documents loaded</div></div>
+  <div class="card"><div class="n grn">{{ totals.submitted }}</div><div class="t">submitted</div></div>
+  <div class="card"><div class="n amb">{{ totals.in_progress }}</div><div class="t">in progress</div></div>
+  <div class="card"><div class="n slate">{{ totals.unassigned }}</div><div class="t">unassigned</div></div>
+</div>
+
+<table>
+  <thead><tr><th>reviewer</th><th>submitted</th><th>working on</th><th>skipped</th><th>output folder</th><th>sub-folders in it</th><th>last active</th></tr></thead>
+  <tbody>
+  {% for r in reviewers %}
+    <tr>
+      <td><b>{{ r.user.get_username }}</b>{% if not r.user.is_active %} <span class="chip off">off</span>{% endif %}</td>
+      <td class="nowrap"><span class="bar"><span style="width: {{ r.percent }}%"></span></span><b>{{ r.submitted }}</b></td>
+      <td class="mono">{{ r.current.doc_id|default:"—" }}</td>
+      <td>{{ r.skipped }}</td>
+      <td class="mono nowrap">{{ r.folder }}</td>
+      <td class="nowrap">{{ r.in_folder }} finished{% if r.in_folder != r.submitted %} <span class="chip problem">differs</span>{% endif %}{% if r.unfinished_in_folder %}<br><span class="mut small">{{ r.unfinished_in_folder }} unfinished</span>{% endif %}</td>
+      <td class="nowrap">{{ r.last_active }}</td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="7" class="mut">No reviewer accounts yet. Create them under Reviewers.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% if mismatch %}<div class="note bad">For at least one reviewer the number of finished sub-folders in the output folder is not the number of submitted documents. Someone may have moved or deleted output folders by hand.</div>{% endif %}
+<div class="note">The output folders of this site are in <code>{{ output_dir }}</code>. A sub-folder is finished when it holds <code>annotated_submitted_verbatim.txt</code>; a reviewer's submitted count is the number of those.
+  A document that is still being edited, or was skipped after editing, holds <code>annotated_intermediate_verbatim.txt</code> and its <code>.bak</code> instead.
+  A new reviewer can be added at any time and gets the next unassigned document.</div>
+
+<h2>Documents in progress</h2>
+<table>
+  <thead><tr><th>document</th><th>reviewer</th><th>state</th><th>assigned</th><th>last saved</th><th>give to another reviewer</th></tr></thead>
+  <tbody>
+  {% for d in unfinished %}
+    <tr>
+      <td class="mono">{{ d.doc_id }}{% if d.reset_from %}<br><span class="mut small sans">reset from {{ d.reset_from }}</span>{% endif %}</td>
+      <td>{{ d.owner.get_username }}</td>
+      <td>{% if d.skipped_at %}<span class="chip skipped">skipped</span>{% else %}<span class="chip progress">current</span>{% endif %}</td>
+      <td class="nowrap">{{ d.assigned_at|date:"j M, H:i" }}</td>
+      <td class="nowrap">{{ d.saved_ago }}</td>
+      <td>{% if d.skipped_at %}
+        <form method="post" action="{% url 'document_reset' d.pk %}" onsubmit="return confirm('Reset {{ d.doc_id|escapejs }}?\n\nIt is taken back from {{ d.owner.get_username|escapejs }} and becomes unassigned. Another reviewer gets it and starts from the model\'s verbatim. {{ d.owner.get_username|escapejs }} will not be given it again.');">{% csrf_token %}<button class="btn small danger" type="submit">Reset</button></form>
+        {% else %}<span class="mut small">only when skipped</span>{% endif %}</td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="6" class="mut">No document is in progress.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+<div class="note"><b>Reset</b> takes a skipped document back from its reviewer. It becomes unassigned, the next reviewer who asks for a document gets it, and it is never given to the first reviewer again.
+  The new reviewer starts from the model's verbatim. The first reviewer's unfinished text is not deleted: it is moved out of their output folder to <code>{{ set_aside_dir }}</code>.
+  The document a reviewer is working on cannot be reset; they skip it first. A submitted document cannot be reset.</div>
+
+{% if waiting %}
+<h2>Reset, waiting for another reviewer</h2>
+<table>
+  <thead><tr><th>document</th><th>taken back from</th><th>reset</th><th>state</th></tr></thead>
+  <tbody>
+  {% for d in waiting %}
+    <tr>
+      <td class="mono">{{ d.doc_id }}</td>
+      <td>{{ d.reset_from }}</td>
+      <td class="nowrap">{{ d.reset_ago }}</td>
+      <td>{% if d.nobody_left %}<span class="chip problem">no reviewer can take it</span> <span class="mut small">Create another reviewer account.</span>{% else %}<span class="chip loaded">unassigned</span> <span class="mut small">goes to the next reviewer who asks</span>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% endblock %}

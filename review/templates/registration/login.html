@@ -1,0 +1,25 @@
+{% extends "review/base.html" %}
+{% block title %}Sign in · Rx Verbatim Review{% endblock %}
+{% block body %}
+<div class="center">
+  <div class="box">
+    <div class="brand"><div class="logo">Rx</div><div><b>Rx Verbatim Review</b><span>Human check of model transcriptions</span></div></div>
+    <h1>Sign in</h1>
+    <p class="mut">Use the account your administrator created.</p>
+    {% include "review/_messages.html" %}
+    <form method="post">
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+      <div class="field"><label for="id_username">User name</label><input type="text" name="username" id="id_username" value="{{ form.username.value|default:'' }}" autofocus autocapitalize="none" autocomplete="username" required></div>
+      <div class="field"><label for="id_password">Password</label><input type="password" name="password" id="id_password" autocomplete="current-password" required></div>
+      <input type="hidden" name="next" value="{{ next }}">
+      <button class="btn primary" type="submit">Sign in</button>
+    </form>
+    <ul class="facts">
+      <li>Runs on this computer only (127.0.0.1)</li>
+      <li>No internet, no cloud</li>
+      <li>Your unfinished document waits for you</li>
+    </ul>
+  </div>
+</div>
+{% endblock %}

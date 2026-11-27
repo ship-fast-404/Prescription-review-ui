@@ -1,0 +1,2 @@
+# The only dependency. Python 3.10 or newer.
+Django>=5.2,<6

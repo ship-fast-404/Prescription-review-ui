@@ -1,0 +1,12 @@
+{% extends "review/base.html" %}
+{% block title %}Setup not finished · Rx Verbatim Review{% endblock %}
+{% block body %}
+<div class="center">
+  <div class="box">
+    <div class="brand"><div class="logo">Rx</div><div><b>Rx Verbatim Review</b><span>Setup not finished</span></div></div>
+    <h1>Ask the administrator to sign in</h1>
+    <p class="mut">This installation has no site name yet. The administrator is asked for it at their next sign-in. Until then no document can be opened. Nothing you saved is lost.</p>
+    <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="btn" type="submit">Log out</button></form>
+  </div>
+</div>
+{% endblock %}

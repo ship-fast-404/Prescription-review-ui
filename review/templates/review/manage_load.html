@@ -1,0 +1,54 @@
+{% extends "review/manage_base.html" %}
+{% block title %}Load data · Rx Verbatim Review{% endblock %}
+{% block content %}
+<h1>Load data</h1>
+<p class="mut">Copy the sub-folders from the hard disk into the data folder, then scan it. Each sub-folder is one document:
+  one image (.jpg, .jpeg or .png) and one .txt file with the model's verbatim. The sub-folder's name is the document's ID.</p>
+
+<form method="post" class="panel">
+  {% csrf_token %}
+  <label for="folder">Data folder on this computer</label>
+  <div class="pathrow">
+    <input type="text" id="folder" name="folder" value="{{ folder }}" spellcheck="false" autocomplete="off">
+    <button class="btn" name="action" value="open" type="submit" title="Opens {{ default_folder }} in the file manager">Open folder</button>
+    <button class="btn primary" name="action" value="scan" type="submit">Scan</button>
+  </div>
+  <div class="field"><div class="help">The application's own data folder is <code>{{ default_folder }}</code>. You can also paste the path of any other folder on this computer.</div></div>
+</form>
+
+{% if result %}
+  {% if result.error %}
+    <div class="note bad">{{ result.error }}</div>
+  {% else %}
+    <div class="cards">
+      <div class="card"><div class="n">{{ n_all }}</div><div class="t">sub-folders found</div></div>
+      <div class="card"><div class="n grn">{{ n_new }}</div><div class="t">new</div></div>
+      <div class="card"><div class="n slate">{{ n_loaded }}</div><div class="t">already loaded</div></div>
+      <div class="card"><div class="n {% if n_problems %}red{% else %}slate{% endif %}">{{ n_problems }}</div><div class="t">problems (left out)</div></div>
+    </div>
+    <form method="post" class="actions" style="margin: 0 0 14px">
+      {% csrf_token %}
+      <input type="hidden" name="folder" value="{{ result.folder }}">
+      <span class="mut small">Files are read where they are. Nothing is copied or changed. Keep the folder in place after loading.</span>
+      <button class="btn primary" name="action" value="load" type="submit" {% if not n_new %}disabled{% endif %}>Load {{ n_new }} document{{ n_new|pluralize }}</button>
+    </form>
+    <table>
+      <thead><tr><th>sub-folder (ID)</th><th>image</th><th>model's verbatim</th><th>state</th><th>note</th></tr></thead>
+      <tbody>
+      {% for e in rows %}
+        <tr>
+          <td class="mono">{{ e.doc_id }}/</td>
+          <td class="mono">{{ e.image_name|default:"—" }}</td>
+          <td class="mono">{{ e.text_name|default:"—" }}</td>
+          <td>{% if e.state == "new" %}<span class="chip new">new</span>{% elif e.state == "problem" %}<span class="chip problem">problem</span>{% else %}<span class="chip loaded">already loaded</span>{% endif %}</td>
+          <td class="small {% if e.state == 'problem' %}{% else %}mut{% endif %}">{{ e.note }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% if more %}<p class="mut small" style="margin-top:8px">… and {{ more }} more sub-folders not shown.</p>{% endif %}
+    {% if result.loose_files %}<p class="mut small" style="margin-top:8px">{{ result.loose_files }} file{{ result.loose_files|pluralize }} lying directly in the folder {{ result.loose_files|pluralize:"is,are" }} ignored: documents must be in sub-folders.</p>{% endif %}
+  {% endif %}
+{% endif %}
+<p class="mut small" style="margin-top:22px">Documents in the pool now: <b>{{ total }}</b>.</p>
+{% endblock %}

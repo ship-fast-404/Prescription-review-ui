@@ -1,0 +1,71 @@
+{% extends "review/base.html" %}
+{% block title %}Dashboard · Rx Verbatim Review{% endblock %}
+{% block body %}
+{% include "review/_topbar.html" %}
+<div class="wide">
+  {% include "review/_messages.html" %}
+  <h1>Your work</h1>
+  <p class="mut">Only your own documents are shown here. A document is given to you only when you press a “next” button.</p>
+
+  <div class="cards">
+    <div class="card"><div class="n grn">{{ counts.submitted }}</div><div class="t">submitted by you</div></div>
+    <div class="card"><div class="n">{{ submitted_today }}</div><div class="t">of them today</div></div>
+    <div class="card"><div class="n blue">{{ counts.skipped }}{% if max_skipped %} <span class="of">of {{ max_skipped }}</span>{% endif %}</div><div class="t">skipped, still yours</div></div>
+    <div class="card"><div class="n slate">{{ counts.unassigned }}</div><div class="t">unassigned documents left</div></div>
+  </div>
+
+  <h2>Current document</h2>
+  <div class="panel current">
+    {% if current %}
+      <div>
+        <span class="id">{{ current.doc_id }}</span> <span class="chip progress">IN PROGRESS</span>
+        <div class="mut small">Given to you {{ current.assigned_at|date:"j M Y, H:i" }} · last saved {{ current.draft.saved_at|date:"j M, H:i" }} ·
+          {% if current.edited %}you have edited it{% else %}not edited yet{% endif %}</div>
+      </div>
+      <a class="btn primary" href="{% url 'workspace' %}">Continue</a>
+    {% elif skipped %}
+      <div>You have no current document. {% if can_take %}Take the next unassigned one, or reopen a skipped one below.{% else %}Reopen a skipped one below; no unassigned document is left.{% endif %}</div>
+      <form method="post" action="{% url 'next' %}">{% csrf_token %}<button class="btn primary" type="submit">{% if can_take %}Get the next document{% else %}Open the oldest skipped one{% endif %}</button></form>
+    {% elif can_take %}
+      <div>You have no current document. {{ counts.unassigned }} unassigned document{{ counts.unassigned|pluralize }} {{ counts.unassigned|pluralize:"is,are" }} waiting.</div>
+      <form method="post" action="{% url 'next' %}">{% csrf_token %}<button class="btn primary" type="submit">Get the next document</button></form>
+    {% else %}
+      <div>No documents are left for you. When the administrator loads more data, the next one appears here.</div>
+    {% endif %}
+  </div>
+
+  <h2>Skipped ({{ counts.skipped }}{% if max_skipped %} of {{ max_skipped }}{% endif %})</h2>
+  <table>
+    <thead><tr><th>document</th><th>skipped</th><th>last saved</th><th>your text</th><th></th></tr></thead>
+    <tbody>
+    {% for d in skipped %}
+      <tr>
+        <td class="mono">{{ d.doc_id }}</td>
+        <td class="nowrap">{{ d.skipped_at|date:"j M Y, H:i" }}</td>
+        <td class="nowrap">{{ d.draft.saved_at|date:"j M, H:i" }}</td>
+        <td>{% if d.edited %}edited{% else %}<span class="mut">not edited yet</span>{% endif %}</td>
+        <td class="right"><form method="post" action="{% url 'resume' d.pk %}">{% csrf_token %}<button class="btn small" type="submit">Reopen</button></form></td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="5" class="mut">Nothing skipped.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p class="mut small" style="margin-top:8px">Skipped documents stay yours. Reopening one puts your current document aside in its place. When no unassigned document is left, “next” brings back the one you skipped longest ago.</p>
+
+  <h2>Submitted ({{ counts.submitted }})</h2>
+  <p class="mut small">{{ edited }} edited, {{ unchanged }} left as the model wrote them. A submitted document is final.</p>
+  <table>
+    <thead><tr><th>document</th><th>submitted</th><th>compared with the model's verbatim</th><th>output folder</th></tr></thead>
+    <tbody>
+    {% for r in reviews %}
+      <tr><td class="mono">{{ r.document.doc_id }}</td><td class="nowrap">{{ r.submitted_at|date:"j M Y, H:i" }}</td>
+          <td>{% if r.changed %}edited{% else %}<span class="mut">unchanged</span>{% endif %}</td><td class="mono small">{{ r.output_dir }}</td></tr>
+    {% empty %}
+      <tr><td colspan="4" class="mut">Nothing submitted yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% if more %}<p class="mut small" style="margin-top:8px">… and {{ more }} older ones not shown.</p>{% endif %}
+</div>
+{% endblock %}

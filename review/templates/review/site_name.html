@@ -1,0 +1,19 @@
+{% extends "review/base.html" %}
+{% block title %}Site name · Rx Verbatim Review{% endblock %}
+{% block body %}
+<div class="center">
+  <div class="box">
+    <div class="brand"><div class="logo">Rx</div><div><b>Rx Verbatim Review</b><span>One more step</span></div></div>
+    <h1>Name this site</h1>
+    <p class="mut">Every installation now has a site name, so that the output of several installations can be put together without mixing them up. This one has none yet. Reviewers cannot work until it is given.</p>
+    <p class="mut">The reviewers' folders in <code>{{ output_dir }}</code> are moved into a folder with this name. Their content is not changed.</p>
+    <form method="post" autocomplete="off">
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+      {% for field in form %}{% include "review/_field.html" %}{% endfor %}
+      <button class="btn primary" type="submit">Set the site name</button>
+    </form>
+    <form method="post" action="{% url 'logout' %}" style="margin-top:12px">{% csrf_token %}<button class="btn small" type="submit">Log out</button></form>
+  </div>
+</div>
+{% endblock %}

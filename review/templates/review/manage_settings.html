@@ -1,0 +1,28 @@
+{% extends "review/manage_base.html" %}
+{% block title %}Settings · Rx Verbatim Review{% endblock %}
+{% block content %}
+<h1>Settings</h1>
+<p class="mut">What the administrator can switch for this site. A change applies at once, to every reviewer.</p>
+
+<h2>Skip limit</h2>
+<p>Now: {% if limit %}<span class="chip on">on</span> a reviewer can hold at most <b>{{ limit }}</b> skipped document{{ limit|pluralize }} at one time.{% else %}<span class="chip off">off</span> a reviewer can skip any number of documents.{% endif %}</p>
+<form method="post" class="panel" style="max-width: 520px" autocomplete="off">
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  <div class="field">
+    <label class="check" for="{{ form.on.id_for_label }}">{{ form.on }} {{ form.on.label }}</label>
+    {{ form.on.errors }}
+  </div>
+  <div class="field">
+    <label for="{{ form.number.id_for_label }}">{{ form.number.label }}</label>
+    {{ form.number }}
+    <div class="help">{{ form.number.help_text }}</div>
+    {{ form.number.errors }}
+  </div>
+  <button class="btn primary" type="submit">Save</button>
+</form>
+{% if over %}<div class="note bad">More skipped documents than the limit: {% for u in over %}<b>{{ u.username }}</b> ({{ u.n }}){% if not forloop.last %}, {% endif %}{% endfor %}. They keep them, and cannot skip another until they are below the limit.</div>{% endif %}
+<div class="note">A skipped document stays with its reviewer until they finish it, so nobody else can take it.
+  With the limit off, a reviewer can put aside any number of documents. To give one of them to another reviewer, use <b>Reset</b> on the Progress screen.
+  Turning the limit on, or lowering it, takes no document away from anyone.</div>
+{% endblock %}

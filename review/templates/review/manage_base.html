@@ -1,0 +1,27 @@
+{% extends "review/base.html" %}
+{% block body %}
+<div class="admin">
+  <aside class="side">
+    <div class="brand"><div class="logo">Rx</div><div><b>Verbatim Review</b><span>local · offline</span></div></div>
+    <nav>
+      <a href="{% url 'manage_load' %}" class="{% if nav == 'load' %}on{% endif %}">Load data</a>
+      <a href="{% url 'manage_progress' %}" class="{% if nav == 'progress' %}on{% endif %}">Progress</a>
+      <a href="{% url 'manage_reviewers' %}" class="{% if nav == 'reviewers' %}on{% endif %}">Reviewers</a>
+      <a href="{% url 'manage_settings' %}" class="{% if nav == 'settings' %}on{% endif %}">Settings</a>
+    </nav>
+  </aside>
+  <div class="content">
+    <div class="mainbar">
+      <span class="mut small">Site</span> <b>{{ site_name }}</b>
+      <span class="grow"></span>
+      <span>Signed in as <b>{{ request.user.get_username }}</b> <span class="mut small">· Administrator</span></span>
+      <a class="small" href="{% url 'password_change' %}">Change password</a>
+      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="btn small" type="submit">Log out</button></form>
+    </div>
+    <main class="main">
+      {% include "review/_messages.html" %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% endblock %}

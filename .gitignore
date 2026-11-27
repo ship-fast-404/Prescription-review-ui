@@ -1,0 +1,8 @@
+# data: may contain patient documents, passwords (hashed) and the secret key. Never commit it.
+RxReviewData/
+.test_db.sqlite3*
+
+# Python
+.venv/
+__pycache__/
+*.pyc
